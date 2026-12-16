@@ -1,7 +1,7 @@
 # WGU Test Mode guard. Runs as SYSTEM: at startup and every minute (task "TestModeGuard").
 # While test mode is on it keeps the PC closed to the NAS and keeps every NAS-driven job off:
 #   - disables + stops the NAS-work scheduled tasks and the sshd / Tailscale services (saved first, put back after)
-#   - stops WSL, kills llama/ffmpeg/Tailscale tray and NAS job scripts
+#   - stops WSL, kills llama/ffmpeg, the Tailscale tray, the Claude desktop app (+ its CoworkVMService) and NAS job scripts
 #   - blocks inbound traffic from the NAS in Windows Firewall
 # The only way back is the NAS saying "off" (Claude runs pc-testmode off on Quinn's all clear in a chat).
 # The guard asks the NAS itself (outbound, every ~2 min, never while a proctoring app is running).
@@ -38,6 +38,7 @@ function Enter-TestMode($state, $req) {
     foreach ($n in $Cfg.services) { $s = Get-Service $n -EA SilentlyContinue; if ($s) { $saved.services[$n] = @{ start = "$($s.StartType)"; running = ($s.Status -eq "Running") } } }
     foreach ($n in $Cfg.tasks) { $t = Get-ScheduledTask -TaskName $n -EA SilentlyContinue; if ($t) { $saved.tasks[$n] = @{ enabled = ($t.State -ne "Disabled"); running = ($t.State -eq "Running") } } }
     $saved.tray = [bool](Get-Process tailscale-ipn -EA SilentlyContinue) -or [bool]$req.tray
+    $saved.claude = [bool](Get-Process claude -EA SilentlyContinue) -or [bool]$req.claude
     # The button stops your tasks before the guard gets here, so it says which were running (only names in config.json count).
     foreach ($n in @($req.running_tasks)) { if ($saved.tasks.ContainsKey("$n")) { $saved.tasks["$n"].running = $true } }
     Save-Json $saved $SavedF
@@ -89,6 +90,7 @@ function Restore($why) {
     }
   }
   if (-not $saved -or $saved.tray) { Start-ScheduledTask -TaskName "TestModeUserRestore" -EA SilentlyContinue }
+  if ($saved -and $saved.claude) { Start-ScheduledTask -TaskName "TestModeUserRestoreClaude" -EA SilentlyContinue }
   Save-Json @{ mode = "off"; since = (Now) } $StateF
   Remove-Item $SavedF -EA SilentlyContinue
   Save-Json @{ mode = "off"; at = (Now); note = "Desktop back to normal." } $StatusF

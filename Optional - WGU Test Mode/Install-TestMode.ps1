@@ -6,7 +6,7 @@
 #                        tasks + services in config.json (state saved first), stops WSL, kills GPU/encode jobs and
 #                        the Tailscale tray, blocks inbound from the NAS in Windows Firewall. Survives reboots.
 #   TestMode-Button.ps1  desktop shortcut "WGU Test Mode". Turns it ON (never off) and tells the NAS.
-#   task "TestModeUserRestore" reopens the Tailscale tray in your session after the all clear.
+#   tasks "TestModeUserRestore" / "TestModeUserRestoreClaude" reopen the Tailscale tray / Claude app after the all clear.
 #   TestMode-ForceOff.ps1 break glass only (elevated), for when the NAS is gone.
 # Turning it OFF: tell Claude "all clear". Claude runs pc-testmode off on the NAS; the guard sees it (polling
 # outbound, never while a proctoring app runs) and puts back exactly what it saved.
@@ -60,6 +60,9 @@ $ipn = "C:\Program Files\Tailscale\tailscale-ipn.exe"
 $a = New-ScheduledTaskAction -Execute $ipn
 $p = New-ScheduledTaskPrincipal -UserId $User -LogonType Interactive -RunLevel Limited
 Register-ScheduledTask -TaskName "TestModeUserRestore" -Action $a -Principal $p -Description "WGU Test Mode: reopen the Tailscale tray after the all clear" -Force | Out-Null
+# Claude desktop app (Store package): reopened after the all clear if it was open before.
+$a = New-ScheduledTaskAction -Execute "explorer.exe" -Argument "shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude"
+Register-ScheduledTask -TaskName "TestModeUserRestoreClaude" -Action $a -Principal $p -Description "WGU Test Mode: reopen the Claude app after the all clear" -Force | Out-Null
 
 $lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "WGU Test Mode.lnk"
 $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)

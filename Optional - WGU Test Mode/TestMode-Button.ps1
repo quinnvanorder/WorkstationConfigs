@@ -10,7 +10,8 @@ function Now { (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz") }
 # What's running right now, before anything is stopped, so the all clear can start exactly these again.
 $running = @($Cfg.tasks | ? { (Get-ScheduledTask -TaskName $_ -EA SilentlyContinue).State -eq "Running" })
 $tray = [bool](Get-Process tailscale-ipn -EA SilentlyContinue)
-function Request($nasOk) { @{ mode = "on"; at = (Now); nas_ok = $nasOk; running_tasks = $running; tray = $tray } | ConvertTo-Json | Set-Content "$Dir\inbox\request.json" -Encoding UTF8 }
+$claude = [bool](Get-Process claude -EA SilentlyContinue)
+function Request($nasOk) { @{ mode = "on"; at = (Now); nas_ok = $nasOk; running_tasks = $running; tray = $tray; claude = $claude } | ConvertTo-Json | Set-Content "$Dir\inbox\request.json" -Encoding UTF8 }
 
 Write-Host "WGU TEST MODE: locking the desktop away from the NAS..." -ForegroundColor Yellow
 Request $false

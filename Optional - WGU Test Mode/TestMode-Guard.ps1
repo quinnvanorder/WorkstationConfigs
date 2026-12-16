@@ -37,7 +37,9 @@ function Enter-TestMode($state, $req) {
     $saved = @{ at = (Now); services = @{}; tasks = @{} }
     foreach ($n in $Cfg.services) { $s = Get-Service $n -EA SilentlyContinue; if ($s) { $saved.services[$n] = @{ start = "$($s.StartType)"; running = ($s.Status -eq "Running") } } }
     foreach ($n in $Cfg.tasks) { $t = Get-ScheduledTask -TaskName $n -EA SilentlyContinue; if ($t) { $saved.tasks[$n] = @{ enabled = ($t.State -ne "Disabled"); running = ($t.State -eq "Running") } } }
-    $saved.tray = [bool](Get-Process tailscale-ipn -EA SilentlyContinue)
+    $saved.tray = [bool](Get-Process tailscale-ipn -EA SilentlyContinue) -or [bool]$req.tray
+    # The button stops your tasks before the guard gets here, so it says which were running (only names in config.json count).
+    foreach ($n in @($req.running_tasks)) { if ($saved.tasks.ContainsKey("$n")) { $saved.tasks["$n"].running = $true } }
     Save-Json $saved $SavedF
   }
   $state = @{ mode = "on"; since = (Now); nas_seen_on = [bool]$req.nas_ok; last_poll = $null }

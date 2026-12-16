@@ -7,13 +7,16 @@ $Cfg = Get-Content "$Dir\config.json" -Raw | ConvertFrom-Json
 $host.UI.RawUI.WindowTitle = "WGU Test Mode"
 $t0 = Get-Date
 function Now { (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz") }
-function Request($nasOk) { @{ mode = "on"; at = (Now); nas_ok = $nasOk } | ConvertTo-Json | Set-Content "$Dir\inbox\request.json" -Encoding UTF8 }
+# What's running right now, before anything is stopped, so the all clear can start exactly these again.
+$running = @($Cfg.tasks | ? { (Get-ScheduledTask -TaskName $_ -EA SilentlyContinue).State -eq "Running" })
+$tray = [bool](Get-Process tailscale-ipn -EA SilentlyContinue)
+function Request($nasOk) { @{ mode = "on"; at = (Now); nas_ok = $nasOk; running_tasks = $running; tray = $tray } | ConvertTo-Json | Set-Content "$Dir\inbox\request.json" -Encoding UTF8 }
 
 Write-Host "WGU TEST MODE: locking the desktop away from the NAS..." -ForegroundColor Yellow
 Request $false
 $nasOk = $false
 try {
-  $tok = (Get-Content "$Dir\nas.token" -Raw).Trim()
+  $tok = (Get-Content "$Dir\nas.token" -Raw -ErrorAction Stop).Trim()
   $r = Invoke-RestMethod -Uri "$($Cfg.nas_url)/api/testmode/on" -Method POST -Body "{}" -ContentType "application/json" -Headers @{ Authorization = "Bearer $tok" } -TimeoutSec 8
   $nasOk = ($r.mode -eq "on")
 } catch {}
@@ -30,7 +33,8 @@ Write-Host "  Waiting for the guard..." -NoNewline
 $st = $null
 for ($i = 0; $i -lt 45; $i++) {
   Start-Sleep 2; Write-Host "." -NoNewline
-  try { $st = Get-Content "$Dir\status.json" -Raw | ConvertFrom-Json } catch { $st = $null }
+  $st = $null
+  if (Test-Path "$Dir\status.json") { try { $st = Get-Content "$Dir\status.json" -Raw -ErrorAction Stop | ConvertFrom-Json } catch { $st = $null } }
   if ($st -and $st.mode -eq "on" -and [datetime]$st.at -gt $t0.AddSeconds(-1)) { break } else { $st = $null }
 }
 Write-Host ""

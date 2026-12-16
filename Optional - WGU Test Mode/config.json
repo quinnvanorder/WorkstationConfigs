@@ -1,0 +1,11 @@
+{
+  "nas_url": "http://192.168.1.250:8101",
+  "nas_ips": ["192.168.1.250"],
+  "tasks": ["LynnwoodWorker", "LynnwoodScraper", "LynnwoodKeepAwake", "CalibreGuides"],
+  "services": ["sshd", "Tailscale"],
+  "stop_services": ["WSLService"],
+  "kill_names": ["llama-server", "llama-bench", "llama-cli", "ollama", "ollama app", "ffmpeg", "ffprobe", "tailscale-ipn", "wsl", "wslhost", "wslrelay"],
+  "kill_cmdline": "(?i)llm-job|get-models|copy-.*ssd|calibre-guides|lynnwood",
+  "proctor_regex": "(?i)guardian|proctoru|meazure|examity|honorlock|respondus|lockdown",
+  "poll_seconds": 110
+}

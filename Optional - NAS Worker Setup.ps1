@@ -5,6 +5,8 @@
 #   2. WSL2 (Virtual Machine Platform + WSL package) and Ubuntu 24.04. GPU jobs run in Linux,
 #      because Smart App Control blocks unsigned Python on Windows. Smart App Control stays ON.
 #   3. Ookla Speedtest CLI, for checking network speed remotely.
+#   4. Tailscale unattended mode (if Tailscale is installed and signed in): stays connected after a reboot with nobody
+#      signed in (added 2026-12-17; the PC rebooted overnight and dropped off the tailnet). WGU Test Mode still stops it.
 #
 # Before running:
 #   - BIOS: enable CPU virtualization. ASUS TUF X570: F7 (Advanced) > Advanced > CPU Configuration > SVM Mode = Enabled.
@@ -58,6 +60,10 @@ winget install --id Microsoft.WSL -e --silent --accept-source-agreements --accep
 
 # ---- 3. Tools ----
 winget install --id Ookla.Speedtest.CLI -e --silent --accept-source-agreements --accept-package-agreements
+
+# ---- 4. Tailscale unattended ----
+$ts = "C:\Program Files\Tailscale\tailscale.exe"
+if (Test-Path $ts) { & $ts up --unattended }   # sets ForceDaemon; keeps the existing login and other settings
 
 $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -like "192.168.*" } | Select-Object -First 1).IPAddress
 Write-Host ""
